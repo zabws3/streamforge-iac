@@ -165,6 +165,12 @@ This is destructive and can remove resources and persisted state. It does not
 ask for a Terraform confirmation because both roots are destroyed with
 `-auto-approve`.
 
+`clean` removes local dependency caches and generated Terraform files:
+`app/node_modules`, `.terraform` directories, generated configuration,
+Terraform plans and local state. It does not remove `.git/`, `media/`, or
+Terraform variable files. Run `terraform init` and reinstall app dependencies
+before using the project again.
+
 `setup` deploys DEV and PRO through `dev-deploy` and `pro-deploy`, then starts
 the interactive `demo.sh` menu. It applies the saved Terraform plans without
 an additional confirmation, so it should be used only in the local lab.

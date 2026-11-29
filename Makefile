@@ -18,7 +18,7 @@ PRO_ENV          := pro
 
 DOCKER_FORMAT    := table {{.Names}}\t{{.Status}}\t{{.Ports}}
 
-.PHONY: help setup demo destroyall \
+.PHONY: help setup demo destroyall clean \
 	dev-init dev-validate dev-plan dev-deploy dev-destroy dev-output dev-ps dev-logs \
 	web-logs lb-logs grafana-logs dev-restart \
 	pro-init pro-validate pro-plan pro-deploy pro-destroy pro-output pro-ps
@@ -51,6 +51,7 @@ help:
 	@printf '  %-18s %s\n' 'make setup' 'Desplegar DEV y PRO y ejecutar la demo'
 	@printf '  %-18s %s\n' 'make demo' 'Ejecutar la demo interactiva'
 	@printf '  %-18s %s\n' 'make destroyall' 'Destruir los recursos DEV y PRO'
+	@printf '  %-18s %s\n' 'make clean' 'Eliminar caches y archivos locales generados'
 	@printf '\n'
 
 dev-init:
@@ -128,3 +129,17 @@ destroyall:
 	docker ps -aq --filter 'name=^/pro_' | xargs -r docker rm -f
 	terraform -chdir=$(DEV_TF_DIR) destroy -var-file=$(DEV_TF_VAR_FILE) -auto-approve
 	terraform -chdir=$(PRO_TF_DIR) destroy -var-file=$(PRO_TF_VAR_FILE) -auto-approve
+
+clean:
+	rm -rf app/node_modules
+	rm -rf terraform/.terraform
+	rm -rf terraform/environments/dev/.terraform
+	rm -rf terraform/environments/pro/.terraform
+	rm -rf terraform/environments/dev/generated
+	rm -rf terraform/environments/pro/generated
+	rm -f terraform/environments/dev/tfplan
+	rm -f terraform/environments/pro/tfplan
+	rm -f terraform/environments/dev/terraform.tfstate
+	rm -f terraform/environments/dev/terraform.tfstate.backup
+	rm -f terraform/environments/pro/terraform.tfstate
+	rm -f terraform/environments/pro/terraform.tfstate.backup
