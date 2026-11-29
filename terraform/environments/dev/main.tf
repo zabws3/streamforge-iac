@@ -81,8 +81,10 @@ module "load_balancer" {
 module "monitoring" {
   source = "../../modules/monitoring"
 
-  environment         = var.environment
+  environment = var.environment
+  # Network de Prometheus, cAdvisor, Alloy y Loki a la red de monitorización
   networks            = ["${var.environment}_monitoring"]
+  # Network de grafana
   grafana_networks    = ["${var.environment}_monitoring"]
   host_access_network = "${var.environment}_host_monitoring"
 

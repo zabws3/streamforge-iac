@@ -154,13 +154,13 @@ creates and applies a saved plan.
 | All environments | `destroyall`, `demo`, `help` |
 | Complete setup | `setup` |
 
-`dev-ps` lists all containers visible to Docker; `pro-ps` filters names
+`dev-ps` filters container names beginning with `dev_`; `pro-ps` filters names
 beginning with `pro_`. `dev-logs` reads Web, load-balancer, and MySQL logs.
 `web-logs`, `lb-logs`, and `grafana-logs` follow DEV container logs.
 `dev-restart` destroys and reapplies DEV; it is not a stop-only operation.
 
-`destroyall` first kills every running Docker container, removes all Docker
-containers, and then destroys the DEV and PRO Terraform roots in that order.
+`destroyall` removes the Docker containers created by DEV and PRO, and then
+destroys the DEV and PRO Terraform roots in that order.
 This is destructive and can remove resources and persisted state. It does not
 ask for a Terraform confirmation because both roots are destroyed with
 `-auto-approve`.
@@ -512,3 +512,7 @@ Actual network names have an environment prefix (for example, `dev_` and `pro_`)
 
 Run `make help` for available Make targets or `bash demo.sh` to run the three
 demo functions described in this document.
+
+## AI Use Declaration
+
+AI assistance was used for documentation and minor code simplifications.

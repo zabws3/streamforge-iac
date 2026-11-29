@@ -1,89 +1,99 @@
 
 # ==========================================
-# StreamForge IaC - Makefile
+# StreamForge IaC
 # ==========================================
 
-TF_DIR := terraform/environments/dev
-TF_VAR_FILE := dev.tfvars
-PRO_TF_DIR := terraform/environments/pro
-PRO_TF_VAR_FILE := pro.tfvars
+.DEFAULT_GOAL := help
+SHELL := /bin/sh
 
-.PHONY: help setup demo dev-init dev-validate dev-plan dev-deploy dev-destroy dev-output dev-ps dev-logs web-logs lb-logs grafana-logs dev-restart pro-init pro-validate pro-plan pro-deploy pro-destroy pro-output pro-ps destroyall
+DEV_TF_DIR       := terraform/environments/dev
+DEV_TF_VAR_FILE  := dev.tfvars
+DEV_TF_PLAN      := tfplan
+DEV_ENV          := dev
+
+PRO_TF_DIR       := terraform/environments/pro
+PRO_TF_VAR_FILE  := pro.tfvars
+PRO_TF_PLAN      := tfplan
+PRO_ENV          := pro
+
+DOCKER_FORMAT    := table {{.Names}}\t{{.Status}}\t{{.Ports}}
+
+.PHONY: help setup demo destroyall \
+	dev-init dev-validate dev-plan dev-deploy dev-destroy dev-output dev-ps dev-logs \
+	web-logs lb-logs grafana-logs dev-restart \
+	pro-init pro-validate pro-plan pro-deploy pro-destroy pro-output pro-ps
 
 help:
-	@echo ""
-	@echo " StreamForge IaC - Comandos disponibles"
-	@echo " -----------------------------------"
-	@echo " make dev-init       Inicializar Terraform"
-	@echo " make dev-validate   Validar configuracion"
-	@echo " make dev-plan       Mostrar plan"
-	@echo " make dev-deploy    Plan y aplicar cambios DEV"
-	@echo " make setup          Desplegar DEV y PRO y ejecutar la demo"
-	@echo " make demo           Ejecutar demo interactiva de resiliencia"
-	@echo " make dev-destroy    Destruir DEV"
-	@echo " make dev-output     Mostrar outputs"
-	@echo " make dev-ps         Ver contenedores"
-	@echo " make dev-logs      Logs de los servicios"
-	@echo " make web-logs      Logs Web 1"
-	@echo " make lb-logs       Logs Load Balancer"
-	@echo " make grafana-logs  Logs Grafana"
-	@echo " make dev-restart   Destruir y reconstruir DEV"
-	@echo " make pro-init      Inicializar Terraform PRO"
-	@echo " make pro-validate  Validar configuracion PRO"
-	@echo " make pro-plan      Mostrar plan PRO"
-	@echo " make pro-deploy    Generar plan y aplicar PRO"
-	@echo " make pro-destroy   Destruir PRO"
-	@echo " make pro-output    Mostrar outputs PRO"
-	@echo " make pro-ps        Ver contenedores PRO"
-	@echo " make destroyall    Detener y eliminar todos los contenedores Docker, y destruir DEV y PRO"
-	@echo ""
+	@printf '\n\033[1mStreamForge IaC - Comandos disponibles\033[0m\n'
+	@printf '===========================================\n'
+	@printf '\n\033[1mEntorno DEV\033[0m\n'
+	@printf '  %-18s %s\n' 'make dev-init' 'Inicializar Terraform'
+	@printf '  %-18s %s\n' 'make dev-validate' 'Validar la configuracion'
+	@printf '  %-18s %s\n' 'make dev-plan' 'Mostrar el plan'
+	@printf '  %-18s %s\n' 'make dev-deploy' 'Inicializar, planificar y aplicar'
+	@printf '  %-18s %s\n' 'make dev-destroy' 'Destruir DEV'
+	@printf '  %-18s %s\n' 'make dev-output' 'Mostrar outputs'
+	@printf '  %-18s %s\n' 'make dev-ps' 'Ver solo contenedores DEV'
+	@printf '  %-18s %s\n' 'make dev-logs' 'Ver ultimos logs principales'
+	@printf '  %-18s %s\n' 'make web-logs' 'Seguir logs de Web 1'
+	@printf '  %-18s %s\n' 'make lb-logs' 'Seguir logs del load balancer'
+	@printf '  %-18s %s\n' 'make grafana-logs' 'Seguir logs de Grafana'
+	@printf '  %-18s %s\n' 'make dev-restart' 'Destruir y reconstruir DEV'
+	@printf '\n\033[1mEntorno PRO\033[0m\n'
+	@printf '  %-18s %s\n' 'make pro-init' 'Inicializar Terraform'
+	@printf '  %-18s %s\n' 'make pro-validate' 'Validar la configuracion'
+	@printf '  %-18s %s\n' 'make pro-plan' 'Mostrar el plan'
+	@printf '  %-18s %s\n' 'make pro-deploy' 'Inicializar, planificar y aplicar'
+	@printf '  %-18s %s\n' 'make pro-destroy' 'Destruir PRO'
+	@printf '  %-18s %s\n' 'make pro-output' 'Mostrar outputs'
+	@printf '  %-18s %s\n' 'make pro-ps' 'Ver solo contenedores PRO'
+	@printf '\n\033[1mGeneral\033[0m\n'
+	@printf '  %-18s %s\n' 'make setup' 'Desplegar DEV y PRO y ejecutar la demo'
+	@printf '  %-18s %s\n' 'make demo' 'Ejecutar la demo interactiva'
+	@printf '  %-18s %s\n' 'make destroyall' 'Destruir los recursos DEV y PRO'
+	@printf '\n'
 
 dev-init:
-	terraform -chdir=$(TF_DIR) init
+	terraform -chdir=$(DEV_TF_DIR) init
 
 dev-validate:
-	terraform -chdir=$(TF_DIR) validate
+	terraform -chdir=$(DEV_TF_DIR) validate
 
 dev-plan:
-	terraform -chdir=$(TF_DIR) plan -var-file=$(TF_VAR_FILE)
+	terraform -chdir=$(DEV_TF_DIR) plan -var-file=$(DEV_TF_VAR_FILE)
 
 dev-deploy:
-	terraform -chdir=$(TF_DIR) init
-	terraform -chdir=$(TF_DIR) plan -var-file=$(TF_VAR_FILE) -out=tfplan
-	terraform -chdir=$(TF_DIR) apply tfplan
-
-setup: dev-deploy pro-deploy demo
-
-demo:
-	./demo.sh
+	terraform -chdir=$(DEV_TF_DIR) init
+	terraform -chdir=$(DEV_TF_DIR) plan -var-file=$(DEV_TF_VAR_FILE) -out=$(DEV_TF_PLAN)
+	terraform -chdir=$(DEV_TF_DIR) apply $(DEV_TF_PLAN)
 
 dev-destroy:
-	terraform -chdir=$(TF_DIR) destroy -var-file=$(TF_VAR_FILE)
+	terraform -chdir=$(DEV_TF_DIR) destroy -var-file=$(DEV_TF_VAR_FILE)
 
 dev-output:
-	terraform -chdir=$(TF_DIR) output
+	terraform -chdir=$(DEV_TF_DIR) output
 
 dev-ps:
-	docker ps -a --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+	docker ps -a --filter 'name=^/dev_' --format "$(DOCKER_FORMAT)"
 
 dev-logs:
-	docker logs dev_web_1
-	docker logs dev_web_2
-	docker logs dev_load_balancer
-	docker logs dev_database
+	docker logs $(DEV_ENV)_web_1
+	docker logs $(DEV_ENV)_web_2
+	docker logs $(DEV_ENV)_load_balancer
+	docker logs $(DEV_ENV)_database
 
 web-logs:
-	docker logs -f dev_web_1
+	docker logs -f $(DEV_ENV)_web_1
 
 lb-logs:
-	docker logs -f dev_load_balancer
+	docker logs -f $(DEV_ENV)_load_balancer
 
 grafana-logs:
-	docker logs -f dev_grafana
+	docker logs -f $(DEV_ENV)_grafana
 
 dev-restart:
-	terraform -chdir=$(TF_DIR) destroy -var-file=$(TF_VAR_FILE)
-	terraform -chdir=$(TF_DIR) apply -var-file=$(TF_VAR_FILE)
+	terraform -chdir=$(DEV_TF_DIR) destroy -var-file=$(DEV_TF_VAR_FILE)
+	terraform -chdir=$(DEV_TF_DIR) apply -var-file=$(DEV_TF_VAR_FILE)
 
 pro-init:
 	terraform -chdir=$(PRO_TF_DIR) init
@@ -96,8 +106,8 @@ pro-plan:
 
 pro-deploy:
 	terraform -chdir=$(PRO_TF_DIR) init
-	terraform -chdir=$(PRO_TF_DIR) plan -var-file=$(PRO_TF_VAR_FILE) -out=tfplan
-	terraform -chdir=$(PRO_TF_DIR) apply tfplan
+	terraform -chdir=$(PRO_TF_DIR) plan -var-file=$(PRO_TF_VAR_FILE) -out=$(PRO_TF_PLAN)
+	terraform -chdir=$(PRO_TF_DIR) apply $(PRO_TF_PLAN)
 
 pro-destroy:
 	terraform -chdir=$(PRO_TF_DIR) destroy -var-file=$(PRO_TF_VAR_FILE)
@@ -106,10 +116,15 @@ pro-output:
 	terraform -chdir=$(PRO_TF_DIR) output
 
 pro-ps:
-	docker ps -a --filter name=pro_ --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+	docker ps -a --filter 'name=^/pro_' --format "$(DOCKER_FORMAT)"
+
+setup: dev-deploy pro-deploy demo
+
+demo:
+	./demo.sh
 
 destroyall:
-	docker ps -q | xargs -r docker kill
-	docker ps -aq | xargs -r docker rm -f
-	terraform -chdir=$(TF_DIR) destroy -var-file=$(TF_VAR_FILE) -auto-approve
+	docker ps -aq --filter 'name=^/dev_' | xargs -r docker rm -f
+	docker ps -aq --filter 'name=^/pro_' | xargs -r docker rm -f
+	terraform -chdir=$(DEV_TF_DIR) destroy -var-file=$(DEV_TF_VAR_FILE) -auto-approve
 	terraform -chdir=$(PRO_TF_DIR) destroy -var-file=$(PRO_TF_VAR_FILE) -auto-approve
