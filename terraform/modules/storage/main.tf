@@ -27,7 +27,8 @@ resource "docker_container" "minio" {
 
   env = [
     "MINIO_ROOT_USER=${var.root_user}",
-    "MINIO_ROOT_PASSWORD=${var.root_password}"
+    "MINIO_ROOT_PASSWORD=${var.root_password}",
+    "MINIO_PROMETHEUS_AUTH_TYPE=public"
   ]
 
   ports {

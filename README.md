@@ -188,10 +188,11 @@ an additional confirmation, so it should be used only in the local lab.
 | Database | Relational application data. | MySQL |
 | Cache | Cache and session storage, enabled in PRO. | Redis |
 | Media storage | S3-compatible API, console, and video objects. | MinIO |
-| Metrics collection | Scrapes cAdvisor and evaluates Prometheus rules. | Prometheus |
+| Metrics collection | Scrapes cAdvisor, MinIO bucket usage, and evaluates Prometheus rules. | Prometheus |
 | Dashboard | Queries metrics and logs. | Grafana |
 | Container metrics | Docker container usage and state. | cAdvisor |
 | Container filesystem metrics | Per-container filesystem usage and limits; not host-root capacity. | cAdvisor |
+| MinIO bucket usage | Stored bytes per bucket, exported as MinIO Prometheus metrics. | MinIO, Prometheus |
 | Service health | Docker healthchecks reported through cAdvisor; not external reachability probes. | Docker, cAdvisor |
 | Log agent | Discovers and labels logs for its environment. | Grafana Alloy |
 | Log storage | Receives and queries logs. | Loki |
@@ -236,7 +237,7 @@ flowchart LR
     U -.->|localhost| P
 ```
 
-Users access the application through the load balancer. Web replicas share MySQL and MinIO; PRO adds Redis and a third replica. Prometheus scrapes itself, cAdvisor, and Alertmanager in PRO. cAdvisor supplies container resource, filesystem, and Docker healthcheck metrics. Alloy sends labeled logs to Loki; Grafana queries Prometheus and Loki. PRO alerts are routed from Alertmanager to Telegram.
+Users access the application through the load balancer. Web replicas share MySQL and MinIO; PRO adds Redis and a third replica. Prometheus scrapes itself, cAdvisor, MinIO bucket usage, and Alertmanager in PRO. cAdvisor supplies container resource, filesystem, and Docker healthcheck metrics. Alloy sends labeled logs to Loki; Grafana queries Prometheus and Loki. PRO alerts are routed from Alertmanager to Telegram.
 
 ## 2.3 Terraform Structure
 
@@ -429,7 +430,7 @@ Docker volumes survive normal container stops. Destroying or removing a volume m
 
 ## 6.1 Metrics and Dashboards
 
-Prometheus collects cAdvisor metrics and scrapes itself; PRO also scrapes Alertmanager. cAdvisor reports container CPU, memory, network, OOM, healthcheck, and (with its disk collector enabled) per-container filesystem metrics. Docker healthchecks run inside their containers; they do not prove external HTTP/TCP reachability or measure probe latency. The filesystem metrics describe container filesystems, not total host root filesystem usage/free space, so host-disk alerting is not available from this configuration.
+Prometheus collects cAdvisor and MinIO bucket-usage metrics and scrapes itself; PRO also scrapes Alertmanager. MinIO's `/minio/v2/metrics/bucket` endpoint exposes `minio_bucket_usage_total_bytes` per bucket, shown as MB in Grafana. cAdvisor reports container CPU, memory, network, OOM, healthcheck, and (with its disk collector enabled) per-container filesystem metrics. Docker healthchecks run inside their containers; they do not prove external HTTP/TCP reachability or measure probe latency. The filesystem metrics describe container filesystems, not total host root filesystem usage/free space, so host-disk alerting is not available from this configuration.
 
 Grafana queries the Prometheus and Loki instance for its own environment. Grafana and Prometheus ports bind to `127.0.0.1`, limiting their published access to the local host by default. HAProxy request and backend metrics are not collected.
 
@@ -483,7 +484,7 @@ Terraform creates separate Docker networks for each environment and assigns serv
 |---|---|
 | `frontend` | Connectivity between the load balancer and Web application. |
 | `backend` | Internal application communication with MySQL and, in PRO, Redis; configured as an internal network. |
-| `monitoring` | Internal communication among Prometheus, cAdvisor, Alloy, Loki, and Grafana. |
+| `monitoring` | Internal communication among Prometheus, MinIO metrics, cAdvisor, Alloy, Loki, and Grafana. |
 | `host_storage` | Dedicated bridge for MinIO's published host ports; the application reaches MinIO over `backend`. |
 | `host_monitoring` | Connects Prometheus and Grafana to the host-access network for local access. |
 

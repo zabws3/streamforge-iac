@@ -31,7 +31,8 @@ module "storage" {
   environment = var.environment
   networks = [
     "${var.environment}_backend",
-    "${var.environment}_host_storage"
+    "${var.environment}_host_storage",
+    "${var.environment}_monitoring"
   ]
   root_user     = var.minio_user
   root_password = var.minio_password
@@ -131,5 +132,5 @@ module "monitoring" {
   prometheus_port        = 9091
   grafana_admin_password = var.grafana_password
 
-  depends_on = [module.network]
+  depends_on = [module.network, module.storage]
 }

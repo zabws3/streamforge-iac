@@ -15,7 +15,7 @@
       }
     ]
   },
-  "description": "Verified cAdvisor metrics and Docker logs for StreamForge.",
+  "description": "cAdvisor metrics, MinIO bucket usage, and Docker logs for StreamForge.",
   "editable": false,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -1128,7 +1128,7 @@
       },
       "id": 44,
       "panels": [],
-      "title": "HOST RESOURCES AND CAPACITY",
+      "title": "SERVICE CAPACITY AND MINIO STORAGE",
       "type": "row"
     },
     {
@@ -1203,29 +1203,11 @@
         "type": "prometheus",
         "uid": "PBFA97CFB590B2093"
       },
-      "description": "Per-container filesystem usage as a percentage of cAdvisor's reported container filesystem limit. This is not host root filesystem usage/free space, and mounted Docker volumes may not be included.",
+      "description": "MinIO bucket usage in megabytes, from MinIO's cluster bucket-usage metrics.",
       "fieldConfig": {
         "defaults": {
           "min": 0,
-          "max": 100,
-          "unit": "percent",
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "yellow",
-                "value": 85
-              },
-              {
-                "color": "red",
-                "value": 95
-              }
-            ]
-          }
+          "unit": "suffix: MB"
         },
         "overrides": []
       },
@@ -1237,6 +1219,8 @@
       },
       "id": 42,
       "options": {
+        "displayMode": "gradient",
+        "orientation": "horizontal",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -1244,21 +1228,21 @@
           "fields": "",
           "values": false
         },
-        "showThresholdLabels": true,
-        "showThresholdMarkers": true
+        "showUnfilled": true,
+        "valueMode": "color"
       },
       "targets": [
         {
           "editorMode": "code",
-          "expr": "100 * sum by (name) (container_fs_usage_bytes{name=~\"^__ENVIRONMENT___.+\",name=~\"${container:regex}\",name!=\"\"}) / on (name) sum by (name) (container_fs_limit_bytes{name=~\"^__ENVIRONMENT___.+\",name=~\"${container:regex}\",name!=\"\"} > 0)",
+          "expr": "sum by (bucket) (minio_bucket_usage_total_bytes{job=\"minio-job-bucket\"}) / 1000000",
           "instant": true,
-          "legendFormat": "{{name}}",
+          "legendFormat": "{{bucket}}",
           "range": false,
           "refId": "A"
         }
       ],
-      "title": "Container filesystem limit used",
-      "type": "gauge"
+      "title": "MinIO bucket usage (MB)",
+      "type": "bargauge"
     }
   ],
   "refresh": "15s",

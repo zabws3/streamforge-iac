@@ -24,7 +24,8 @@ module "storage" {
   environment = var.environment
   networks = [
     "${var.environment}_backend",
-    "${var.environment}_host_storage"
+    "${var.environment}_host_storage",
+    "${var.environment}_monitoring"
   ]
   root_user     = var.minio_user
   root_password = var.minio_password
@@ -83,7 +84,7 @@ module "monitoring" {
 
   environment = var.environment
   # Network de Prometheus, cAdvisor, Alloy y Loki a la red de monitorización
-  networks            = ["${var.environment}_monitoring"]
+  networks = ["${var.environment}_monitoring"]
   # Network de grafana
   grafana_networks    = ["${var.environment}_monitoring"]
   host_access_network = "${var.environment}_host_monitoring"
@@ -91,5 +92,5 @@ module "monitoring" {
   grafana_port           = 3001
   grafana_admin_password = var.grafana_password
 
-  depends_on = [module.network]
+  depends_on = [module.network, module.storage]
 }
