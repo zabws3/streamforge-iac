@@ -250,7 +250,7 @@ resource "docker_container" "grafana" {
   depends_on = [local_file.grafana_dashboard]
 }
 
-
+############### GRAFANA - PROMETHEUS ###############
 resource "local_file" "grafana_datasource" {
   filename             = abspath("${path.root}/generated/datasource.yml")
   file_permission      = "0644"
